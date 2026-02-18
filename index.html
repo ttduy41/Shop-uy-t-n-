@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VINHMODLAG.STORE | FULL SYSTEM</title>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+    <style>
+        :root { --primary: #00f2ff; --accent: #ff0055; --bg: #0d1117; --card: #161b22; --text: #c9d1d9; --green: #238636; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 50px; }
+        input, select, textarea { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: white; box-sizing: border-box; }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; margin-top: 10px; }
+        .btn-main { background: var(--primary); color: #000; }
+        header { background: var(--card); padding: 15px 5%; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; position: sticky; top:0; z-index: 100; }
+        .container { max-width: 1100px; margin: auto; padding: 20px; }
+        .section-title { border-left: 4px solid var(--primary); padding-left: 15px; margin: 40px 0 20px 0; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+        .card { background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid #30363d; position: relative; }
+        #auth-overlay { position: fixed; inset: 0; background: var(--bg); display: flex; justify-content: center; align-items: center; z-index: 10000; }
+        #admin-panel { display: none; background: #1a0b0b; border: 2px solid var(--accent); padding: 20px; border-radius: 15px; margin-bottom: 30px; }
+        .history-box { height: 250px; overflow-y: auto; background: #0d1117; padding: 15px; border-radius: 8px; border: 1px solid #30363d; font-size: 13px; }
+        .qr-img { width: 100%; max-width: 250px; border-radius: 10px; border: 4px solid white; margin: 15px 0; }
+        .badge { background: var(--green); padding: 3px 8px; border-radius: 5px; font-size: 11px; position: absolute; top: 10px; right: 10px; }
+        .hist-item { padding: 8px; border-bottom: 1px solid #222; color: #8b949e; }
+        .hist-item b { color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div id="auth-overlay">
+        <div style="background: var(--card); padding: 30px; border-radius: 15px; width: 90%; max-width: 400px; border: 1px solid #30363d;">
+            <h2 style="text-align:center; color: var(--primary);">VINHMODLAG.STORE</h2>
+            <input type="text" id="u-user" placeholder="Email đăng nhập">
+            <input type="password" id="u-pass" placeholder="Mật khẩu (ít nhất 6 số)">
+            <button class="btn btn-main" onclick="handleAuth()">VÀO CỬA HÀNG</button>
+        </div>
+    </div>
+
+    <div id="main-shop" style="display: none;">
+        <header>
+            <h3 style="margin:0; color:var(--primary)">VINH MOD</h3>
+            <div style="background: var(--green); padding: 6px 15px; border-radius: 20px; font-weight: bold;">💰 <span id="u-bal">0</span>đ</div>
+        </header>
+
+        <div class="container">
+            <div id="admin-panel">
+                <h3 style="color: var(--accent); margin-top:0;">🛠 KHU VỰC QUẢN TRỊ VIÊN</h3>
+                
+                <div style="background: #000; padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+                    <p style="margin-top:0;"><b>1. DUYỆT TIỀN BANK KHÁCH:</b></p>
+                    <input type="text" id="adm-target-email" placeholder="Nhập Email khách cần cộng tiền">
+                    <input type="number" id="adm-amount" placeholder="Nhập số tiền cộng">
+                    <button class="btn" style="background: var(--green); color: white;" onclick="adminProcessMoney()">XÁC NHẬN CỘNG TIỀN</button>
+                </div>
+
+                <div style="background: #000; padding: 15px; border-radius: 10px;">
+                    <p style="margin-top:0;"><b>2. CẬP NHẬT KHO & GIÁ:</b></p>
+                    <select id="adm-sel">
+                        <option value="acc">ACC CLONE LV 5</option>
+                        <option value="br">MENU BR MOD</option>
+                        <option value="lag">FAKE LAG ADR (Chỉ Vĩnh Viễn)</option>
+                    </select>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <input type="number" id="p-1" placeholder="Giá 1 Ngày">
+                        <input type="number" id="p-7" placeholder="Giá 7 Ngày">
+                        <input type="number" id="p-30" placeholder="Giá 30 Ngày">
+                        <input type="number" id="p-vv" placeholder="Giá Vĩnh Viễn">
+                    </div>
+                    <textarea id="adm-input" rows="3" placeholder="Dán danh sách mã..."></textarea>
+                    <button class="btn btn-main" style="background: white;" onclick="admUpdate()">LƯU DỮ LIỆU</button>
+                </div>
+            </div>
+
+            <h2 class="section-title">🛒 Khu 1: Mua đồ (Mod & Acc)</h2>
+            <div class="grid" id="product-grid"></div>
+
+            <h2 class="section-title">💳 Khu 2: Nạp tiền vào tài khoản</h2>
+            <div class="card" style="text-align: center;">
+                <p>Quét mã QR để Bank trực tiếp cho Admin (Duyệt nhanh 1-2p)</p>
+                <img src="https://i.ibb.co/LhyS3XyN/1000093692.jpg" class="qr-img" alt="QR Bank">
+                <div style="text-align: left; background: #002b36; padding: 15px; border-radius: 10px; margin-top: 15px;">
+                    <p style="margin: 5px 0;">Nội dung CK: <b style="color: yellow;" id="ck-nd">NAP TIEN</b></p>
+                    <p style="margin: 15px 0 5px 0;"><i>Sau khi bank, hãy nhập số tiền vào đây để báo Admin:</i></p>
+                    <input type="number" id="client-bank-val" placeholder="Số tiền bạn vừa bank">
+                    <button class="btn btn-main" onclick="requestBank()">GỬI YÊU CẦU DUYỆT TIỀN</button>
+                </div>
+            </div>
+
+            <h2 class="section-title">📜 Khu 3: Lịch sử Giao dịch</h2>
+            <div class="grid">
+                <div class="card">
+                    <h4>Mã đã mua</h4>
+                    <div id="hist-buy" class="history-box">Chưa có giao dịch</div>
+                </div>
+                <div class="card">
+                    <h4>Lịch sử báo Bank</h4>
+                    <div id="hist-nap" class="history-box">Chưa có yêu cầu</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDQh9wzSEwVEYe0VbPyfTnWi5aGS-lo7iY",
+            authDomain: "vinhmod-e6ebe.firebaseapp.com",
+            databaseURL: "https://vinhmod-e6ebe-default-rtdb.firebaseio.com",
+            projectId: "vinhmod-e6ebe",
+            appId: "1:280126075845:web:7d443d6ca997d5aa37d1ac"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth(); const db = firebase.database();
+        let uKey = ""; let userEmail = ""; let isAdmin = false;
+
+        function handleAuth() {
+            userEmail = document.getElementById('u-user').value.trim();
+            const pass = document.getElementById('u-pass').value;
+            if(!userEmail || pass.length < 6) return alert("Email hoặc mật khẩu không hợp lệ!");
+
+            if(userEmail === "HoangVinh@vinh.store" && pass === "HV0308hv") {
+                isAdmin = true; uKey = "admin"; startShop(); return;
+            }
+
+            auth.signInWithEmailAndPassword(userEmail, pass).then(res => { uKey = res.user.uid; startShop(); })
+                .catch(() => { auth.createUserWithEmailAndPassword(userEmail, pass).then(res => { uKey = res.user.uid; startShop(); }); });
+        }
+
+        function startShop() {
+            document.getElementById('auth-overlay').style.display = 'none';
+            document.getElementById('main-shop').style.display = 'block';
+            if(isAdmin) document.getElementById('admin-panel').style.display = 'block';
+            document.getElementById('ck-nd').innerText = "NAP TIEN " + userEmail.split('@')[0].toUpperCase();
+            
+            db.ref('users/'+uKey+'/bal').on('value', s => document.getElementById('u-bal').innerText = (s.val() || 0).toLocaleString());
+            db.ref('prods').on('value', s => renderProds(s.val()));
+            db.ref('users/'+uKey+'/buy_history').on('value', s => renderHistList(s.val(), 'hist-buy'));
+            db.ref('users/'+uKey+'/nap_history').on('value', s => renderHistList(s.val(), 'hist-nap'));
+            
+            // Lưu mapping email -> uid để admin duyệt tiền dễ hơn
+            db.ref('email_to_uid/' + userEmail.replace(/\./g, ',')).set(uKey);
+        }
+
+        function renderProds(data) {
+            const grid = document.getElementById('product-grid'); grid.innerHTML = "";
+            const list = [
+                {id:'acc', n:'ACC CLONE LV 5', lag: false},
+                {id:'br', n:'MENU BR MOD', lag: false},
+                {id:'lag', n:'FAKE LAG ADR', lag: true}
+            ];
+
+            list.forEach(p => {
+                const d = (data && data[p.id]) ? data[p.id] : {p1:0, p7:0, p30:0, pvv:0, items:[]};
+                const count = d.items ? d.items.length : 0;
+                let selectHTML = "";
+                
+                if(p.lag) {
+                    selectHTML = `<select id="sel-${p.id}"><option value="${d.pvv}">Vĩnh Viễn - ${parseInt(d.pvv).toLocaleString()}đ</option></select>`;
+                } else {
+                    selectHTML = `
+                        <select id="sel-${p.id}" onchange="document.getElementById('pr-${p.id}').innerText = parseInt(this.value).toLocaleString() + 'đ'">
+                            <option value="${d.p1}">1 Ngày - ${parseInt(d.p1).toLocaleString()}đ</option>
+                            <option value="${d.p7}">7 Ngày - ${parseInt(d.p7).toLocaleString()}đ</option>
+                            <option value="${d.p30}">30 Ngày - ${parseInt(d.p30).toLocaleString()}đ</option>
+                            <option value="${d.pvv}">Vĩnh Viễn - ${parseInt(d.pvv).toLocaleString()}đ</option>
+                        </select>`;
+                }
+
+                grid.innerHTML += `
+                    <div class="card">
+                        <span class="badge">Kho: ${count}</span>
+                        <h3>${p.n}</h3>
+                        ${selectHTML}
+                        <div style="font-size:24px; color:var(--primary); font-weight:bold; margin:10px 0;" id="pr-${p.id}">${parseInt(p.lag ? d.pvv : d.p1).toLocaleString()}đ</div>
+                        <button class="btn btn-main" onclick="buy('${p.id}')">THANH TOÁN MUA</button>
+                    </div>`;
+            });
+        }
+
+        function renderHistList(data, divId) {
+            const div = document.getElementById(divId);
+            if(!data) return;
+            div.innerHTML = Object.values(data).reverse().map(i => `<div class="hist-item">⏰ ${i.time}<br>➡️ <b>${i.msg}</b></div>`).join('');
+        }
+
+        function requestBank() {
+            const val = document.getElementById('client-bank-val').value;
+            if(!val) return alert("Nhập số tiền Duy ơi!");
+            const log = { time: new Date().toLocaleString(), msg: "Đã báo Bank: " + parseInt(val).toLocaleString() + "đ (Chờ duyệt)" };
+            db.ref('users/'+uKey+'/nap_history').push(log);
+            db.ref('admin_requests').push({ email: userEmail, amount: val, time: log.time });
+            alert("Đã gửi thông báo cho Duy duyệt tiền!");
+        }
+
+        function adminProcessMoney() {
+            const email = document.getElementById('adm-target-email').value.trim().replace(/\./g, ',');
+            const money = parseInt(document.getElementById('adm-amount').value);
+            if(!email || !money) return alert("Nhập đủ Email và Tiền!");
+
+            db.ref('email_to_uid/' + email).once('value', s => {
+                const targetUID = s.val();
+                if(!targetUID) return alert("Không tìm thấy khách hàng này!");
+                
+                db.ref('users/' + targetUID + '/bal').once('value', b => {
+                    const newBal = (b.val() || 0) + money;
+                    db.ref('users/' + targetUID + '/bal').set(newBal);
+                    db.ref('users/' + targetUID + '/nap_history').push({ time: new Date().toLocaleString(), msg: "Admin nạp thành công: +" + money.toLocaleString() + "đ" });
+                    alert("Đã cộng tiền thành công cho " + email);
+                });
+            });
+        }
+
+        function admUpdate() {
+            const id = document.getElementById('adm-sel').value;
+            const items = document.getElementById('adm-input').value.split('\n').filter(i => i.trim() !== "");
+            db.ref('prods/'+id).set({
+                p1: document.getElementById('p-1').value || 0, p7: document.getElementById('p-7').value || 0,
+                p30: document.getElementById('p-30').value || 0, pvv: document.getElementById('p-vv').value || 0,
+                items: items
+            }).then(() => alert("Đã cập nhật kho!"));
+        }
+
+        function buy(id) {
+            const price = parseInt(document.getElementById('sel-'+id).value);
+            db.ref('prods/'+id).once('value', s => {
+                const d = s.val();
+                if(!d || !d.items || d.items.length === 0) return alert("Hết hàng rồi Duy ơi!");
+                db.ref('users/'+uKey+'/bal').once('value', us => {
+                    const bal = us.val() || 0;
+                    if(bal < price && !isAdmin) return alert("Không đủ tiền, Bank thêm nhé!");
+                    const gift = d.items.shift();
+                    db.ref('prods/'+id+'/items').set(d.items);
+                    if(!isAdmin) db.ref('users/'+uKey+'/bal').set(bal - price);
+                    db.ref('users/'+uKey+'/buy_history').push({ time: new Date().toLocaleString(), msg: "Mua " + id + ": " + gift });
+                    alert("MUA THÀNH CÔNG! Xem mã trong Lịch sử.");
+                });
+            });
+        }
+    </script>
+</body>
+</html>
